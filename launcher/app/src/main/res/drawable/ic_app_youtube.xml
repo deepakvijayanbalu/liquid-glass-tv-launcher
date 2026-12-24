@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Sleek YouTube crimson capsule -->
+    <path
+        android:fillColor="#E50914"
+        android:pathData="M56.2,21.2c-0.6,-2.3 -2.4,-4.1 -4.7,-4.7C47.3,15.4 32,15.4 32,15.4s-15.3,0 -19.5,1.1c-2.3,0.6 -4.1,2.4 -4.7,4.7C6.7,25.4 6.7,32 6.7,32s0,6.6 1.1,10.8c0.6,2.3 2.4,4.1 4.7,4.7C16.7,48.6 32,48.6 32,48.6s15.3,0 19.5,-1.1c2.3,-0.6 4.1,-2.4 4.7,-4.7C57.3,38.6 57.3,32 57.3,32S57.3,25.4 56.2,21.2z" />
+    <!-- Crisp pure-white play triangle -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M27,39.2L39.8,32L27,24.8z" />
+</vector>

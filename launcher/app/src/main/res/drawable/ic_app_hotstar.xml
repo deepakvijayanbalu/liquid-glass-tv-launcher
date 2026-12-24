@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Radiant 6-point JioHotstar star in pure white -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M32,8L35.4,26.6L52,18L37.8,31L54,40L35.4,37.4L32,56L28.6,37.4L10,40L26.2,31L12,18L28.6,26.6z" />
+    <!-- Luminous laser-crimson center star core -->
+    <path
+        android:fillColor="#E50914"
+        android:pathData="M32,22.5L34.5,29.5L41.5,32L34.5,34.5L32,41.5L29.5,34.5L22.5,32L29.5,29.5z" />
+</vector>

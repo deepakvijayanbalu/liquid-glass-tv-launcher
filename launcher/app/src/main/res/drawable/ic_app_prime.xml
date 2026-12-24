@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Minimalist Prime play chevron -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24.5,14.5L44.5,25.5L24.5,36.5z" />
+    <!-- Signature curved smile arc in laser crimson -->
+    <path
+        android:strokeColor="#E50914"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M13,43.5C21.5,50.5 36.5,51.2 48.5,43.8" />
+    <!-- Arrow tip -->
+    <path
+        android:strokeColor="#E50914"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M43.5,41.6L50.2,43.2L48.4,49.8" />
+</vector>
