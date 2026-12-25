@@ -61,6 +61,29 @@ TV_HOST=192.168.1.50:5555 bash install-quick.sh
 
 ---
 
+## Web Remote Control (Phone & Desktop — Two Options Included)
+
+This repo includes **both** a zero-PC on-TV remote *and* a companion Mac/Desktop ADB remote in **[`remote/`](remote/README.md)**:
+
+### Option 1 — Built-In 24/7 On-TV Phone Remote (Recommended, Zero Mac/PC)
+Once installed, the launcher itself hosts a minimalist dark-glass remote at:
+```
+http://<YOUR_TV_IP>:8765
+```
+- Works for **anyone connected to your home Wi-Fi** (iPhone, Android, iPad, laptop) with **no app install and no computer running**—add to your phone's Home Screen for a full-screen remote with zero rapid-tap zoom and zero horizontal scroll.
+- Includes D-Pad, Volume/Mute, **Live Now Playing + Prev/Play-Pause/Next**, Quick Text Input into TV search bars, dynamic App Switcher, Android 11+ native Screenshots, and CleanYourTV launcher maintenance.
+- Tap **`Enable Full In-App D-Pad`** once (and click **Always allow** on the TV popup) for hardware-level D-Pad & typing inside Netflix, Prime, SmartTube, and every third-party app.
+
+### Option 2 — Companion Mac / Desktop ADB Remote ([`remote/`](remote/README.md))
+Zero-dependency Python 3 server (`remote/server.py`) that adds **Wake-on-LAN (WoL)** when the TV is asleep, **Mac keyboard shortcuts**, auto-saving TV screenshots straight to `~/Downloads`, Bonjour port auto-discovery, and an optional always-on macOS LaunchAgent:
+```bash
+python3 remote/server.py
+# Or install as an always-on macOS background service:
+./remote/install-service.sh
+```
+
+---
+
 ## Building From Source
 
 Requires **JDK 17** and **Android SDK** (`launcher/local.properties` with `sdk.dir=/path/to/Android/sdk`):

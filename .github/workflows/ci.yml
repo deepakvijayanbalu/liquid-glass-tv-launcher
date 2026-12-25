@@ -14,11 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Validate starter theme JSON and shell scripts
+      - name: Validate starter theme JSON, remote server, and shell scripts
         run: |
           python3 -m json.tool themes/liquid-glass-crimson/config.json > /dev/null
+          python3 -m py_compile remote/server.py
           bash -n install-quick.sh
-          test -f releases/LiquidGlassTV-v1.0.apk
+          bash -n remote/install-service.sh
+          bash -n remote/uninstall-service.sh
+          test -f releases/LiquidGlassTV-v1.1.apk
 
   launcher:
     name: Launcher build, unit tests & lint

@@ -16,6 +16,9 @@ traces/
 bench-results/
 .DS_Store
 
+# Companion remote local runtime state (TV IP/MAC)
+remote/.state.json
+
 # Generated install bundles and JVM crash reports stay out of contributions (keep prebuilt release APK).
 *.apk
 !releases/*.apk
