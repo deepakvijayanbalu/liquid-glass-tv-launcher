@@ -9,7 +9,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -18,15 +20,22 @@ import android.os.UserManager;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.provider.Settings;
+import android.view.Display;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Toast;
 
+import java.io.ByteArrayOutputStream;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Sends the remote's Home button to this launcher on remotes that emit KEYCODE_ALL_APPS for Home
@@ -109,6 +118,7 @@ public class HomeKeyService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         running = this;
+        TvRemoteServer.ensureStarted(this);
         settingsScancodes = getResources().getIntArray(R.array.settings_key_scancodes);
         // The service is directBootAware: Android 11 skips a service that is not while the user is still
         // locked at boot, writes accessibility_enabled=0 and, on TCL G03 firmware, never binds it after the
@@ -657,6 +667,102 @@ public class HomeKeyService extends AccessibilityService {
         ResolveInfo home = getPackageManager().resolveActivity(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
         return home != null && stockHomePackage.equals(home.activityInfo.packageName);
+    }
+
+    static boolean performGlobal(int action) {
+        HomeKeyService svc = running;
+        if (svc == null) return false;
+        try {
+            return svc.performGlobalAction(action);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    /** Captures the live TV screen as PNG using Android 11+ AccessibilityService.takeScreenshot (zero ADB needed). */
+    static byte[] takeScreenPng() {
+        HomeKeyService svc = running;
+        if (svc == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null;
+        return takeScreenPngApi30(svc);
+    }
+
+    @android.annotation.TargetApi(Build.VERSION_CODES.R)
+    private static byte[] takeScreenPngApi30(HomeKeyService svc) {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<byte[]> out = new AtomicReference<>(null);
+        try {
+            svc.takeScreenshot(Display.DEFAULT_DISPLAY, svc.getMainExecutor(), new TakeScreenshotCallback() {
+                @Override
+                public void onSuccess(ScreenshotResult result) {
+                    try (android.hardware.HardwareBuffer hb = result.getHardwareBuffer()) {
+                        Bitmap hw = Bitmap.wrapHardwareBuffer(hb, result.getColorSpace());
+                        if (hw != null) {
+                            Bitmap sw = hw.copy(Bitmap.Config.ARGB_8888, false);
+                            hw.recycle();
+                            if (sw != null) {
+                                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                                sw.compress(Bitmap.CompressFormat.PNG, 92, bos);
+                                sw.recycle();
+                                out.set(bos.toByteArray());
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        latch.countDown();
+                    }
+                }
+
+                @Override
+                public void onFailure(int errorCode) {
+                    latch.countDown();
+                }
+            });
+            latch.await(6, TimeUnit.SECONDS);
+        } catch (Throwable ignored) {
+        }
+        return out.get();
+    }
+
+    /** Zero-ADB accessibility focus navigation fallback when Local ADB is not yet authorized. */
+    static boolean navigateAccessibility(String key) {
+        HomeKeyService svc = running;
+        if (svc == null) return false;
+        try {
+            AccessibilityNodeInfo focused = svc.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            if (focused == null) focused = svc.getRootInActiveWindow();
+            if (focused == null) return false;
+            if ("ok".equals(key) || "enter".equals(key)) {
+                return focused.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            }
+            int dir = -1;
+            if ("up".equals(key)) dir = View.FOCUS_UP;
+            else if ("down".equals(key)) dir = View.FOCUS_DOWN;
+            else if ("left".equals(key)) dir = View.FOCUS_LEFT;
+            else if ("right".equals(key)) dir = View.FOCUS_RIGHT;
+            if (dir < 0) return false;
+            AccessibilityNodeInfo next = focused.focusSearch(dir);
+            if (next != null) {
+                return next.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                        || next.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return false;
+    }
+
+    /** Zero-ADB accessibility text input fallback into the currently focused TV search field. */
+    static boolean setFocusedInputText(String text) {
+        HomeKeyService svc = running;
+        if (svc == null || text == null) return false;
+        try {
+            AccessibilityNodeInfo focused = svc.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            if (focused == null) return false;
+            Bundle args = new Bundle();
+            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
+            return focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     @Override

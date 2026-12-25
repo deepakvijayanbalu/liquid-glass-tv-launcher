@@ -22,7 +22,7 @@ Works on **Android TV 9–14 & Google TV** (Nvidia Shield, Sony BRAVIA, TCL, His
 ### Living Widgets & Atmospheric Canvas
 - **Floating Liquid Glass Clock & Calendar:** Frosted obsidian glass card in Space Grotesk with live seconds ribbon, day-of-week strip, and rock-solid fast-scroll recovery.
 - **Live Local Weather + Weather-Reactive Particles:** Zero-API-key live temperature & condition (`EVENING · 26° CLEAR` via Open-Meteo) inside the Clock card, with subtle rain/snow/mist particles only when local weather matches.
-- **Live "Now Playing" Glass Pill:** Reads active `MediaSession` metadata (SmartTube, Spotify, YouTube Music, etc.) into a top-left pill; tap the music button to Play/Pause or hold OK to skip track.
+- **Interactive "Now Playing" Glass Card:** Reads active `MediaSession` metadata (SmartTube, Spotify, YouTube Music, etc.) into a top-left Liquid Glass card with D-pad focusable **Previous (`⏮`)**, **Play/Pause (`⏸`/`▶`)**, and **Next (`⏭`)** buttons—control background playback directly from Home without reopening the app.
 - **Spinning Dark-Glass Vinyl Screensaver:** Pressing **Back** at Home origin (or idling for 2.5 minutes) smoothly hides all rows and morphs into a pure-canvas cinema showcase — or a **Spinning Dark-Glass Vinyl Record** with album art whenever background music is playing.
 - **Sound-Reactive Edge Breathing:** When background audio plays, softly pulses the outer 2–3 px screen bezel on low-frequency beats (no cluttered equalizer bars).
 - **Corner Shadow Clock:** Faint angled shadow cast from the focused row rotating slowly across the wallpaper based on the real hour of the day.
@@ -35,6 +35,7 @@ Works on **Android TV 9–14 & Google TV** (Nvidia Shield, Sony BRAVIA, TCL, His
 - **Glass Sleep Timer:** `15 / 30 / 60 / 90 min` auto-standby timer with a glowing countdown progress arc along the top rim of the Clock card.
 - **Cinema Night Vision Mode:** Tap the moon pill or **long-press Back** anywhere on Home to smoothly dim the entire UI to a ~15% dark-crimson OLED theater glaze.
 - **Floating Glass Quick Control Panel:** **Hold Home** from *any* app to summon Settings, Picture, Bluetooth & Audio, Wi-Fi, Apps, and Power Menu without leaving your show.
+- **Built-In 24/7 On-TV Web Remote (`http://<TV_IP>:8765`):** Hosted directly on the TV inside `HomeKeyService` with zero Mac/PC required! Anyone on your home Wi-Fi can open `http://<TV_IP>:8765` from their phone or laptop (add to Home Screen for a full-screen remote with zero rapid-tap zoom and zero side-scroll) for tactile D-Pad, Volume, Mute, Live Now Playing + Prev/Play-Pause/Next, Quick Text Input into TV search bars, one-tap App Switcher, Android 11+ native screenshots, and CleanYourTV launcher maintenance. Tap **Enable Full In-App D-Pad** once (and select **Always allow** on the TV dialog) for hardware-level D-Pad and search typing inside every app (Netflix, Prime, SmartTube, etc.) via local loopback ADB (`127.0.0.1:5555`). *(Note: stays reachable during light standby when Doze-whitelisted, while full hardware power-off suspends the TV CPU until woken via physical remote / Wake-on-LAN.)*
 
 ---
 

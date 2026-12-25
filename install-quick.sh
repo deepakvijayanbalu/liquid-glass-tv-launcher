@@ -12,7 +12,8 @@ if [ -z "${TV_HOST:-}" ]; then
 fi
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-APK="${APK:-$ROOT/releases/LiquidGlassTV-v1.0.apk}"
+APK="${APK:-$ROOT/releases/LiquidGlassTV-v1.1.apk}"
+[ -f "$APK" ] || APK="$ROOT/releases/LiquidGlassTV-v1.0.apk"
 THEME="${THEME:-$ROOT/themes/liquid-glass-crimson}"
 ADB="${TV_ADB_BINARY:-$(command -v adb || true)}"
 
@@ -38,8 +39,8 @@ echo "==> Granting launcher permissions (Settings restore, Bluetooth Audio batte
 "$ADB" -s "$TV_HOST" shell "pm grant com.gathin.tvhome android.permission.BLUETOOTH_CONNECT 2>/dev/null || true"
 "$ADB" -s "$TV_HOST" shell "cmd notification allow_listener com.gathin.tvhome/.GuardRevival 2>/dev/null || true"
 
-echo "==> Enabling remote key helper (HomeKeyService)..."
-"$ADB" -s "$TV_HOST" shell "settings put secure enabled_accessibility_services com.gathin.tvhome/.HomeKeyService; settings put secure accessibility_enabled 1"
+echo "==> Enabling remote key helper (HomeKeyService) & standby whitelist for 24/7 On-TV Web Remote..."
+"$ADB" -s "$TV_HOST" shell "settings put secure enabled_accessibility_services com.gathin.tvhome/.HomeKeyService; settings put secure accessibility_enabled 1; dumpsys deviceidle whitelist +com.gathin.tvhome 2>/dev/null || true; cmd appops set com.gathin.tvhome RUN_IN_BACKGROUND allow 2>/dev/null || true; cmd appops set com.gathin.tvhome RUN_ANY_IN_BACKGROUND allow 2>/dev/null || true; settings put global low_power_standby_enabled 0 2>/dev/null || true"
 
 if [ -d "$THEME" ] && [ -f "$THEME/config.json" ]; then
   echo "==> Pushing theme: $THEME"

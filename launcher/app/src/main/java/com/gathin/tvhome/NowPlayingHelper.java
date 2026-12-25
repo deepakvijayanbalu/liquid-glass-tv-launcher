@@ -133,6 +133,20 @@ final class NowPlayingHelper {
         }
     }
 
+    void skipPrevious() {
+        if (activeController != null) {
+            try {
+                activeController.getTransportControls().skipToPrevious();
+                return;
+            } catch (RuntimeException ignored) {
+            }
+        }
+        if (audio != null) {
+            audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+            audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+        }
+    }
+
     private static String friendlyApp(String pkg) {
         if (pkg == null) return "Media";
         if (pkg.contains("smarttube") || pkg.contains("teamsmart")) return "SmartTube";

@@ -540,11 +540,8 @@ public class JarvisHudView extends View {
                 c.restore();
             }
 
-            // Live Now Playing compact pill on top-left when background music/SmartTube is playing
-            float npAlpha = alpha * scrollFade * (1f - idleMorph);
-            if ((mediaActive || musicPlaying) && npAlpha > 0.02f) {
-                drawNowPlayingPill(c, npAlpha * dimFactor, activeRgb, brightRgb, softRgb);
-            }
+            // Interactive Now Playing card is now rendered as real focusable views in MainActivity
+            // (so D-pad users can directly hit Previous, Play/Pause, and Next without reopening the app).
         }
 
         // 5. Spinning Dark-Glass Vinyl Music Screensaver when Idle Morph is active during audio playback

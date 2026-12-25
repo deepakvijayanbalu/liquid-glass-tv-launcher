@@ -39,7 +39,7 @@ TV_HOST=192.168.1.50:5555 bash install-quick.sh
 ### Option B — Manual commands (any OS, including Windows)
 ```bash
 # 1. Install prebuilt APK
-adb -s 192.168.1.50:5555 install -r releases/LiquidGlassTV-v1.0.apk
+adb -s 192.168.1.50:5555 install -r releases/LiquidGlassTV-v1.1.apk
 
 # 2. Grant optional permissions for live features
 adb -s 192.168.1.50:5555 shell pm grant com.gathin.tvhome android.permission.WRITE_SECURE_SETTINGS
@@ -161,6 +161,24 @@ adb -s 192.168.1.50:5555 shell settings put global animator_duration_scale 1.0
 adb -s 192.168.1.50:5555 shell settings put secure screensaver_enabled 0
 adb -s 192.168.1.50:5555 shell pm disable-user --user 0 com.google.android.apps.tv.dreamx
 ```
+
+### Built-In 24/7 On-TV Phone Remote (`http://<TV_IP>:8765`)
+Once `HomeKeyService` is enabled, your TV automatically hosts a dark-glass web remote at `http://<TV_IP>:8765` for anyone connected to the same home Wi-Fi (no Mac, PC, or phone app install needed):
+1. Open `http://<TV_IP>:8765` on any phone/tablet/laptop on the same Wi-Fi (on iOS/Android, tap **Share → Add to Home Screen** for a full-screen remote app with zero rapid-tap zoom and zero horizontal scroll).
+2. Volume, Mute, Live Now Playing + Prev/Play-Pause/Next, Home, Back, Power/Sleep, Settings, App Switcher, and Android 11+ Screenshots work immediately with zero extra setup.
+3. **One-time Full In-App D-Pad setup:** Tap **`Enable Full In-App D-Pad`** in the top-right corner once and select **Always allow** on the TV dialog. This permanently authorizes local loopback ADB (`127.0.0.1:5555`) so D-Pad navigation and Quick Text Input work inside every third-party app (Netflix, Prime Video, SmartTube, Settings, etc.).
+4. **Keep reachable during standby (recommended):** Exempt `com.gathin.tvhome` from Android Doze / Low Power Standby:
+   ```bash
+   adb -s 192.168.1.50:5555 shell dumpsys deviceidle whitelist +com.gathin.tvhome
+   adb -s 192.168.1.50:5555 shell cmd appops set com.gathin.tvhome RUN_IN_BACKGROUND allow
+   adb -s 192.168.1.50:5555 shell cmd appops set com.gathin.tvhome RUN_ANY_IN_BACKGROUND allow
+   adb -s 192.168.1.50:5555 shell settings put global low_power_standby_enabled 0
+   ```
+   *(Note: If the TV enters full hardware deep power-off / Suspend-to-RAM where the TV's CPU shuts down, wake it once with the physical remote or Wake-on-LAN—the on-TV server comes straight back online automatically.)*
+5. **Optional router tip:** Assign a static DHCP IP to your TV in your router settings so `http://<TV_IP>:8765` never changes.
+
+### Interactive Now Playing Card on Home Screen
+When SmartTube, Spotify, or YouTube Music plays in the background, a compact Liquid Glass **Now Playing** card appears at the top-left of your Home screen with live track title/artist and D-pad focusable **Previous (`⏮`)**, **Play/Pause (`⏸`/`▶`)**, and **Next (`⏭`)** buttons. Press **Up** from the top-left HUD row to control playback without reopening the app.
 
 ---
 

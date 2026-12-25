@@ -63,6 +63,7 @@ import android.view.Window;
 import android.view.animation.AnimationUtils;
 import android.view.animation.LayoutAnimationController;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
@@ -147,12 +148,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private FrameLayout root;
     private WallpaperPlayer wallpaperPlayer;
     private GlassView glass;
+    private static volatile MainActivity activeInstance;
     private View ambient;
     private JarvisHudView jarvisHud;
     private ApertureOverlayView apertureOverlay;
     private View nightOverlay;
     private boolean nightMode;
-    private View leftHudButtons, btnNightMode, btnSleepTimer, btnWallpaper, btnNowPlaying;
+    private View leftHudButtons, btnNightMode, btnSleepTimer, btnWallpaper;
+    private View nowPlayingCard, nowPlayingDot;
+    private TextView nowPlayingTitle, nowPlayingArtist;
+    private ImageButton btnMediaPrev, btnMediaPlayPause, btnMediaNext;
+    private boolean nowPlayingIsPlaying;
     private TextView btnBtAudio;
     private NowPlayingHelper nowPlaying;
     private BluetoothAudioHelper btAudio;
@@ -179,10 +185,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (!resumed || !hudMode || nowPlaying == null) return;
             NowPlayingHelper.State s = nowPlaying.poll();
             if (jarvisHud != null) jarvisHud.setNowPlaying(s.active, s.playing, s.title, s.artist, s.art);
-            if (btnNowPlaying != null) {
-                int wantVis = s.active ? View.VISIBLE : View.GONE;
-                if (btnNowPlaying.getVisibility() != wantVis) btnNowPlaying.setVisibility(wantVis);
-            }
+            updateNowPlayingCard(s);
             if (btAudio != null) btAudio.refresh();
             handler.postDelayed(this, 1600L);
         }
@@ -988,9 +991,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnNightMode = findViewById(R.id.btnNightMode);
         btnSleepTimer = findViewById(R.id.btnSleepTimer);
         btnBtAudio = findViewById(R.id.btnBtAudio);
-        btnNowPlaying = findViewById(R.id.btnNowPlaying);
+        nowPlayingCard = findViewById(R.id.nowPlayingCard);
+        nowPlayingDot = findViewById(R.id.nowPlayingDot);
+        nowPlayingTitle = findViewById(R.id.nowPlayingTitle);
+        nowPlayingArtist = findViewById(R.id.nowPlayingArtist);
+        btnMediaPrev = findViewById(R.id.btnMediaPrev);
+        btnMediaPlayPause = findViewById(R.id.btnMediaPlayPause);
+        btnMediaNext = findViewById(R.id.btnMediaNext);
         btnWallpaper = findViewById(R.id.btnWallpaper);
         if (hudMode) {
+            TvRemoteServer.ensureStarted(this);
             if (leftHudButtons != null) leftHudButtons.setVisibility(View.VISIBLE);
             if (btnWallpaper != null && wallpaperPlayer != null && wallpaperPlayer.count() >= 2) {
                 btnWallpaper.setVisibility(View.VISIBLE);
@@ -1001,20 +1011,44 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 if (wallpaperPlayer != null) wallpaperPlayer.cycleNext();
             });
             if (btnBtAudio != null) btnBtAudio.setOnClickListener(v -> open(systemIntent(Settings.ACTION_BLUETOOTH_SETTINGS)));
-            if (btnNowPlaying != null) {
-                btnNowPlaying.setOnClickListener(v -> {
+            styleNowPlayingCard(false);
+            if (btnMediaPrev != null) {
+                btnMediaPrev.setOnClickListener(v -> {
                     if (nowPlaying != null) {
-                        nowPlaying.togglePlayPause();
-                        handler.postDelayed(nowPlayingTick, 250L);
-                    }
-                });
-                btnNowPlaying.setOnLongClickListener(v -> {
-                    if (nowPlaying != null) {
-                        nowPlaying.skipNext();
-                        Toast.makeText(this, "Skipped to next track", Toast.LENGTH_SHORT).show();
+                        nowPlaying.skipPrevious();
+                        v.animate().scaleX(0.9f).scaleY(0.9f).setDuration(80).withEndAction(() ->
+                                v.animate().scaleX(1.06f).scaleY(1.06f).setDuration(110).start()).start();
                         handler.postDelayed(nowPlayingTick, 350L);
                     }
-                    return true;
+                });
+            }
+            if (btnMediaPlayPause != null) {
+                btnMediaPlayPause.setOnClickListener(v -> {
+                    if (nowPlaying != null) {
+                        nowPlaying.togglePlayPause();
+                        nowPlayingIsPlaying = !nowPlayingIsPlaying;
+                        btnMediaPlayPause.setImageResource(nowPlayingIsPlaying ? R.drawable.ic_media_pause : R.drawable.ic_media_play);
+                        btnMediaPlayPause.setContentDescription(nowPlayingIsPlaying ? "Pause" : "Play");
+                        if (jarvisHud != null) {
+                            hudTmpRect.set(0, 0, v.getWidth(), v.getHeight());
+                            root.offsetDescendantRectToMyCoords(v, hudTmpRect);
+                            jarvisHud.onTopControlFocused(hudTmpRect.exactCenterX(), hudTmpRect.bottom + 2f * density,
+                                    nowPlayingIsPlaying ? "Pause" : "Play");
+                        }
+                        v.animate().scaleX(0.9f).scaleY(0.9f).setDuration(80).withEndAction(() ->
+                                v.animate().scaleX(1.06f).scaleY(1.06f).setDuration(110).start()).start();
+                        handler.postDelayed(nowPlayingTick, 280L);
+                    }
+                });
+            }
+            if (btnMediaNext != null) {
+                btnMediaNext.setOnClickListener(v -> {
+                    if (nowPlaying != null) {
+                        nowPlaying.skipNext();
+                        v.animate().scaleX(0.9f).scaleY(0.9f).setDuration(80).withEndAction(() ->
+                                v.animate().scaleX(1.06f).scaleY(1.06f).setDuration(110).start()).start();
+                        handler.postDelayed(nowPlayingTick, 350L);
+                    }
                 });
             }
             nowPlaying = new NowPlayingHelper(this);
@@ -1119,6 +1153,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View.OnKeyListener pillKeys = (v, keyCode, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                boolean isLeftHud = v == btnNightMode || v == btnSleepTimer || v == btnBtAudio;
+                if (isLeftHud && nowPlayingCard != null && nowPlayingCard.getVisibility() == View.VISIBLE
+                        && btnMediaPlayPause != null) {
+                    btnMediaPlayPause.requestFocus();
+                    return true;
+                }
                 if (hudMode) triggerEdgeBounce(v, keyCode);
                 return true;
             }
@@ -1142,6 +1182,39 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (edge && hudMode) triggerEdgeBounce(v, keyCode);
             return edge;
         };
+        View.OnKeyListener mediaKeys = (v, keyCode, event) -> {
+            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                if (hudMode) triggerEdgeBounce(v, keyCode);
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                View target = (v == btnMediaNext && btnSleepTimer != null && btnSleepTimer.getVisibility() == View.VISIBLE)
+                        ? btnSleepTimer : btnNightMode;
+                if (target != null && target.getVisibility() == View.VISIBLE) {
+                    target.requestFocus();
+                } else {
+                    focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
+                }
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && v == btnMediaPrev) {
+                if (hudMode) triggerEdgeBounce(v, keyCode);
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v == btnMediaNext) {
+                View next = (btnWallpaper != null && btnWallpaper.getVisibility() == View.VISIBLE)
+                        ? btnWallpaper
+                        : (btnInputs.getVisibility() == View.VISIBLE ? btnInputs : firstTopButton());
+                if (next != null) {
+                    next.requestFocus();
+                    return true;
+                }
+                if (hudMode) triggerEdgeBounce(v, keyCode);
+                return true;
+            }
+            return false;
+        };
         btnInputs.setOnKeyListener(pillKeys);
         btnWifi.setOnKeyListener(pillKeys);
         btnVpn.setOnKeyListener(pillKeys);
@@ -1151,7 +1224,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (btnNightMode != null) btnNightMode.setOnKeyListener(pillKeys);
         if (btnSleepTimer != null) btnSleepTimer.setOnKeyListener(pillKeys);
         if (btnBtAudio != null) btnBtAudio.setOnKeyListener(pillKeys);
-        if (btnNowPlaying != null) btnNowPlaying.setOnKeyListener(pillKeys);
+        if (btnMediaPrev != null) btnMediaPrev.setOnKeyListener(mediaKeys);
+        if (btnMediaPlayPause != null) btnMediaPlayPause.setOnKeyListener(mediaKeys);
+        if (btnMediaNext != null) btnMediaNext.setOnKeyListener(mediaKeys);
         if (btnWallpaper != null) btnWallpaper.setOnKeyListener(pillKeys);
         for (View button : topAppButtons) button.setOnKeyListener(pillKeys);
         if (advancedEffects || hudMode) {
@@ -1159,7 +1234,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (btnNightMode != null) pills.add(btnNightMode);
             if (btnSleepTimer != null) pills.add(btnSleepTimer);
             if (btnBtAudio != null) pills.add(btnBtAudio);
-            if (btnNowPlaying != null) pills.add(btnNowPlaying);
+            if (btnMediaPrev != null) pills.add(btnMediaPrev);
+            if (btnMediaPlayPause != null) pills.add(btnMediaPlayPause);
+            if (btnMediaNext != null) pills.add(btnMediaNext);
             if (btnWallpaper != null) pills.add(btnWallpaper);
             pills.addAll(topAppButtons);
             for (View button : pills) {
@@ -1169,6 +1246,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         view.animate()
                                 .scaleX(focused ? 1.06f : 1f).scaleY(focused ? 1.06f : 1f)
                                 .setDuration(reducedMotion ? Motion.REDUCED_MS : 160).start();
+                    }
+                    if (view == btnMediaPrev || view == btnMediaPlayPause || view == btnMediaNext) {
+                        boolean anyFocused = (btnMediaPrev != null && btnMediaPrev.isFocused())
+                                || (btnMediaPlayPause != null && btnMediaPlayPause.isFocused())
+                                || (btnMediaNext != null && btnMediaNext.isFocused());
+                        styleNowPlayingCard(anyFocused);
                     }
                     if (hudMode && focused && jarvisHud != null) {
                         hudTmpRect.set(0, 0, view.getWidth(), view.getHeight());
@@ -1352,6 +1435,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onResume() {
         super.onResume();
+        activeInstance = this;
         resumed = true;
         inFront = true;
         // A festival that started or ended while Home was in the background: rebuild with or without it.
@@ -1595,16 +1679,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         glass.animate().cancel();
         if (topButtons != null) topButtons.animate().cancel();
         if (leftHudButtons != null) leftHudButtons.animate().cancel();
+        if (nowPlayingCard != null) nowPlayingCard.animate().cancel();
         if (idle) {
             grid.animate().translationY(165f * density).alpha(0f).setDuration(dur).setInterpolator(interp).start();
             glass.animate().alpha(0f).setDuration(420L).start();
             if (topButtons != null) topButtons.animate().alpha(0f).translationY(-18f * density).setDuration(550L).start();
             if (leftHudButtons != null) leftHudButtons.animate().alpha(0f).translationY(-18f * density).setDuration(550L).start();
+            if (nowPlayingCard != null) nowPlayingCard.animate().alpha(0f).translationY(-18f * density).setDuration(550L).start();
         } else {
             grid.animate().translationY(0f).alpha(1f).setDuration(dur).setInterpolator(interp).start();
             if (glassShown) glass.animate().alpha(1f).setDuration(dur).start();
             if (topButtons != null) topButtons.animate().alpha(1f).translationY(0f).setDuration(dur).setInterpolator(interp).start();
             if (leftHudButtons != null) leftHudButtons.animate().alpha(1f).translationY(0f).setDuration(dur).setInterpolator(interp).start();
+            if (nowPlayingCard != null) nowPlayingCard.animate().alpha(1f).translationY(0f).setDuration(dur).setInterpolator(interp).start();
             restartIdleClock();
         }
     }
@@ -1612,6 +1699,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onPause() {
         super.onPause();
+        if (activeInstance == this) activeInstance = null;
         resumed = false;
         inFront = false;
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.
@@ -2536,9 +2624,81 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         if (adapter != null && grid != null) adapter.updateHudAccent(grid, accentColor);
         View[] hudPills = {btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, findViewById(R.id.btnSettings),
-                btnNightMode, btnSleepTimer, btnBtAudio, btnNowPlaying, btnWallpaper};
+                btnNightMode, btnSleepTimer, btnBtAudio, btnMediaPrev, btnMediaPlayPause, btnMediaNext, btnWallpaper};
         for (View p : hudPills) if (p != null) styleHudPill(p);
+        styleNowPlayingCard(false);
         Toast.makeText(this, "Theme · " + label, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Updates the interactive top-left Liquid Glass Now Playing card with live track info & play/pause icon. */
+    private void updateNowPlayingCard(NowPlayingHelper.State s) {
+        if (nowPlayingCard == null) return;
+        nowPlayingIsPlaying = s.playing;
+        int wantVis = s.active ? View.VISIBLE : View.GONE;
+        if (nowPlayingCard.getVisibility() != wantVis) {
+            boolean hadFocus = nowPlayingCard.hasFocus();
+            nowPlayingCard.setVisibility(wantVis);
+            if (wantVis == View.GONE && hadFocus && btnNightMode != null) {
+                btnNightMode.requestFocus();
+            }
+        }
+        if (!s.active) return;
+        if (nowPlayingTitle != null) {
+            nowPlayingTitle.setText(s.title.isEmpty() ? "Background Audio" : s.title);
+        }
+        if (nowPlayingArtist != null) {
+            String sub = s.artist.isEmpty() ? (s.playing ? "NOW PLAYING" : "PAUSED") : s.artist;
+            nowPlayingArtist.setText(sub);
+        }
+        if (btnMediaPlayPause != null) {
+            btnMediaPlayPause.setImageResource(s.playing ? R.drawable.ic_media_pause : R.drawable.ic_media_play);
+            btnMediaPlayPause.setContentDescription(s.playing ? "Pause" : "Play");
+        }
+        if (nowPlayingDot != null) {
+            nowPlayingDot.setAlpha(s.playing ? 1f : 0.45f);
+        }
+    }
+
+    /** Themes the Now Playing dark-glass card container & live status dot to match the active wallpaper accent. */
+    private void styleNowPlayingCard(boolean cardFocused) {
+        if (nowPlayingCard == null) return;
+        int rgb = hudColor & 0xFFFFFF;
+        int darkTop = (((rgb >> 16) & 0xFF) * 20 / 100 << 16)
+                | (((rgb >> 8) & 0xFF) * 20 / 100 << 8)
+                | ((rgb & 0xFF) * 20 / 100);
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{(0xD2 << 24) | darkTop, 0xC6080406});
+        bg.setCornerRadius(18f * density);
+        bg.setStroke(
+                Math.max(1, Math.round((cardFocused ? 1.6f : 1.15f) * density)),
+                ((cardFocused ? 0xCC : 0x78) << 24) | rgb);
+        nowPlayingCard.setBackground(bg);
+
+        int bright = (0xFF << 24)
+                | (Math.min(255, ((rgb >> 16) & 0xFF) + (255 - ((rgb >> 16) & 0xFF)) * 6 / 10) << 16)
+                | (Math.min(255, ((rgb >> 8) & 0xFF) + (255 - ((rgb >> 8) & 0xFF)) * 6 / 10) << 8)
+                | Math.min(255, (rgb & 0xFF) + (255 - (rgb & 0xFF)) * 6 / 10);
+        if (nowPlayingDot != null) {
+            GradientDrawable dot = new GradientDrawable();
+            dot.setShape(GradientDrawable.OVAL);
+            dot.setColor(bright);
+            nowPlayingDot.setBackground(dot);
+        }
+        if (nowPlayingArtist != null) {
+            nowPlayingArtist.setTextColor((0xB8 << 24) | (bright & 0xFFFFFF));
+        }
+    }
+
+    static boolean dispatchRemoteKey(int keyCode) {
+        MainActivity act = activeInstance;
+        if (act == null || !act.resumed) return false;
+        act.runOnUiThread(() -> {
+            long now = SystemClock.uptimeMillis();
+            act.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0));
+            act.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0));
+        });
+        return true;
     }
 
     /** Exact Row-0 geometry scroll check so the Clock & Calendar widget NEVER sticks or vanishes after fast scrolls. */
@@ -2561,6 +2721,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (lastFocused < COLUMNS && scrolled <= Math.round(12f * density)) scrolled = 0;
         }
         jarvisHud.onGridScrolled(scrolled);
+        if (nowPlayingCard != null && !idleMorphed) {
+            float wantAlpha = Math.max(0f, Math.min(1f, 1f - scrolled / (72f * density)));
+            if (Math.abs(nowPlayingCard.getAlpha() - wantAlpha) > 0.02f) {
+                nowPlayingCard.setAlpha(wantAlpha);
+            }
+        }
     }
 
     /** Computes the live stretched pill union between leading & trailing springs for Magnetic Focus Ribbon. */
@@ -2602,21 +2768,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         bg.addState(new int[]{}, normal);
         button.setBackground(bg);
 
+        int bright = (0xFF << 24)
+                | (Math.min(255, ((rgb >> 16) & 0xFF) + (255 - ((rgb >> 16) & 0xFF)) * 6 / 10) << 16)
+                | (Math.min(255, ((rgb >> 8) & 0xFF) + (255 - ((rgb >> 8) & 0xFF)) * 6 / 10) << 8)
+                | Math.min(255, (rgb & 0xFF) + (255 - (rgb & 0xFF)) * 6 / 10);
+        ColorStateList tint = new ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_focused}, new int[]{}},
+                new int[]{0xFFFFFFFF, bright});
+
         if (button instanceof TextView) {
             TextView tv = (TextView) button;
-            int bright = (0xFF << 24)
-                    | (Math.min(255, ((rgb >> 16) & 0xFF) + (255 - ((rgb >> 16) & 0xFF)) * 6 / 10) << 16)
-                    | (Math.min(255, ((rgb >> 8) & 0xFF) + (255 - ((rgb >> 8) & 0xFF)) * 6 / 10) << 8)
-                    | Math.min(255, (rgb & 0xFF) + (255 - (rgb & 0xFF)) * 6 / 10);
-            ColorStateList tint = new ColorStateList(
-                    new int[][]{new int[]{android.R.attr.state_focused}, new int[]{}},
-                    new int[]{0xFFFFFFFF, bright});
             tv.setTextColor(tint);
             tv.setCompoundDrawableTintList(tint);
             if (button == btnVpn) {
                 vpnPlainBackground = bg.getConstantState();
                 vpnPlainInk = tint;
             }
+        } else if (button instanceof ImageButton) {
+            ((ImageButton) button).setImageTintList(tint);
         }
     }
 

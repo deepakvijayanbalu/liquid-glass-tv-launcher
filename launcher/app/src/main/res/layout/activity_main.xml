@@ -366,49 +366,167 @@
                 android:visibility="gone" />
 
             <LinearLayout
-                android:id="@+id/leftHudButtons"
+                android:id="@+id/leftHudColumn"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentStart="true"
-                android:layout_alignBottom="@id/leftBlock"
-                android:layout_marginBottom="6dp"
+                android:layout_alignParentTop="true"
                 android:clipChildren="false"
                 android:clipToPadding="false"
-                android:orientation="horizontal"
-                android:visibility="gone">
+                android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/btnNightMode"
-                    style="@style/TopButtonIcon"
-                    android:contentDescription="Night Vision"
-                    android:drawableStart="@drawable/ic_night_mode"
-                    android:nextFocusDown="@+id/grid" />
+                <!-- Interactive Liquid Glass Now Playing card with D-pad Previous / Play-Pause / Next -->
+                <LinearLayout
+                    android:id="@+id/nowPlayingCard"
+                    android:layout_width="196dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="8dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:visibility="gone">
 
-                <TextView
-                    android:id="@+id/btnSleepTimer"
-                    style="@style/TopButtonIcon"
-                    android:contentDescription="Sleep Timer"
-                    android:drawableStart="@drawable/ic_sleep_timer"
-                    android:nextFocusDown="@+id/grid" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/btnBtAudio"
-                    style="@style/TopButton"
-                    android:visibility="gone"
-                    android:singleLine="true"
-                    android:maxWidth="130dp"
-                    android:ellipsize="end"
-                    android:contentDescription="Bluetooth Audio"
-                    android:drawableStart="@drawable/ic_bluetooth_audio"
-                    android:nextFocusDown="@+id/grid" />
+                        <View
+                            android:id="@+id/nowPlayingDot"
+                            android:layout_width="7dp"
+                            android:layout_height="7dp"
+                            android:layout_marginEnd="8dp" />
 
-                <TextView
-                    android:id="@+id/btnNowPlaying"
-                    style="@style/TopButtonIcon"
-                    android:visibility="gone"
-                    android:contentDescription="Now Playing"
-                    android:drawableStart="@drawable/ic_now_playing"
-                    android:nextFocusDown="@+id/grid" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/nowPlayingTitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@string/font_medium"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:textColor="#F5FFFFFF"
+                                android:textSize="11.5sp" />
+
+                            <TextView
+                                android:id="@+id/nowPlayingArtist"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:fontFamily="@string/font_regular"
+                                android:includeFontPadding="false"
+                                android:letterSpacing="0.12"
+                                android:singleLine="true"
+                                android:textAllCaps="true"
+                                android:textColor="#B8FFFFFF"
+                                android:textSize="8.5sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="7dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <ImageButton
+                            android:id="@+id/btnMediaPrev"
+                            android:layout_width="0dp"
+                            android:layout_height="30dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="6dp"
+                            android:clickable="true"
+                            android:contentDescription="Previous Track"
+                            android:focusable="true"
+                            android:padding="6dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_media_prev"
+                            android:nextFocusDown="@+id/btnNightMode"
+                            android:nextFocusRight="@+id/btnMediaPlayPause" />
+
+                        <ImageButton
+                            android:id="@+id/btnMediaPlayPause"
+                            android:layout_width="0dp"
+                            android:layout_height="30dp"
+                            android:layout_weight="1.15"
+                            android:layout_marginEnd="6dp"
+                            android:clickable="true"
+                            android:contentDescription="Play or Pause"
+                            android:focusable="true"
+                            android:padding="6dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_media_pause"
+                            android:nextFocusDown="@+id/btnNightMode"
+                            android:nextFocusLeft="@+id/btnMediaPrev"
+                            android:nextFocusRight="@+id/btnMediaNext" />
+
+                        <ImageButton
+                            android:id="@+id/btnMediaNext"
+                            android:layout_width="0dp"
+                            android:layout_height="30dp"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:contentDescription="Next Track"
+                            android:focusable="true"
+                            android:padding="6dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_media_next"
+                            android:nextFocusDown="@+id/btnSleepTimer"
+                            android:nextFocusLeft="@+id/btnMediaPlayPause" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/leftHudButtons"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/btnNightMode"
+                        style="@style/TopButtonIcon"
+                        android:layout_marginStart="0dp"
+                        android:contentDescription="Night Vision"
+                        android:drawableStart="@drawable/ic_night_mode"
+                        android:nextFocusDown="@+id/grid" />
+
+                    <TextView
+                        android:id="@+id/btnSleepTimer"
+                        style="@style/TopButtonIcon"
+                        android:contentDescription="Sleep Timer"
+                        android:drawableStart="@drawable/ic_sleep_timer"
+                        android:nextFocusDown="@+id/grid" />
+
+                    <TextView
+                        android:id="@+id/btnBtAudio"
+                        style="@style/TopButton"
+                        android:visibility="gone"
+                        android:singleLine="true"
+                        android:maxWidth="130dp"
+                        android:ellipsize="end"
+                        android:contentDescription="Bluetooth Audio"
+                        android:drawableStart="@drawable/ic_bluetooth_audio"
+                        android:nextFocusDown="@+id/grid" />
+                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout
